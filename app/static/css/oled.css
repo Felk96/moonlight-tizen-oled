@@ -1,0 +1,403 @@
+/* ==========================================================
+   Moonlight TV — tema "luce lunare" per OLED
+   Idea: tutto è nero; l'elemento selezionato col telecomando
+   si illumina di bianco-argento come sotto la luna.
+   Il blu pallido (halo) segna solo stati attivi (toggle on).
+   Layout effettivo 1280x720 CSS px (zoom 1.5 da index.html).
+   ========================================================== */
+:root {
+  --void: #000000;      /* sfondo, pixel spenti */
+  --graphite: #121318;  /* superfici sollevate: dialoghi, menu, tile */
+  --ash: #2a2c33;       /* bordi, pulsanti inattivi */
+  --silver: #a9adb8;    /* testo secondario */
+  --dim: #5d606b;       /* testo terziario, icone off */
+  --moon: #eef1f6;      /* testo primario e luce del focus */
+  --halo: #9cc9ff;      /* stato attivo */
+  --glow: 0 0 0 2px var(--moon), 0 0 28px rgba(238, 241, 246, 0.28), 0 0 90px rgba(238, 241, 246, 0.10);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---------- Base ----------
+   Il nero vale solo nei menu: durante lo stream (html.streaming)
+   lo sfondo deve restare trasparente, perché su Tizen il video
+   è disegnato su un piano SOTTO la pagina. */
+html:not(.streaming),
+html:not(.streaming) body,
+html:not(.streaming) .mdl-layout,
+html:not(.streaming) .mdl-layout__container,
+html:not(.streaming) .mdl-layout__content,
+html:not(.streaming) main {
+  background-color: var(--void) !important;
+}
+html.streaming, html.streaming body,
+html.streaming .mdl-layout, html.streaming .mdl-layout__container,
+html.streaming .mdl-layout__content, html.streaming main {
+  background-color: transparent !important;
+}
+body { color: var(--moon); }
+.mdl-button { text-transform: none !important; letter-spacing: 0.01em; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Barra superiore ---------- */
+.mdl-layout__header, .mdl-layout__header--transparent {
+  background: var(--void) !important;
+  box-shadow: none !important;
+}
+.mdl-layout__header-row {
+  background: var(--void) !important;
+  height: 76px;
+  padding: 0 56px !important;
+}
+span.mdl-layout-title, span.mdl-layout-title > span {
+  font-size: 24px; font-weight: 300; color: var(--moon);
+  letter-spacing: 0.32em;
+}
+span.mdl-layout-title { display: flex; align-items: center; }
+span.mdl-layout-title::before {          /* spicchio di luna */
+  content: ""; width: 20px; height: 20px; margin-right: 16px;
+  border-radius: 50%;
+  box-shadow: inset 6px -3px 0 0 var(--moon);
+  transform: rotate(-20deg);
+}
+
+/* impostazioni: pillole silenziose */
+.mdl-navigation .mdl-button, #bitrateField {
+  height: 40px; line-height: 40px; min-width: 0;
+  padding: 0 16px; margin: 0 2px;
+  border-radius: 999px;
+  font-size: 15px; font-weight: 400;
+  color: var(--silver) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: background .12s var(--ease), color .12s var(--ease);
+}
+.mdl-navigation { display: flex; align-items: center; }
+.nav-menu-parent { display: flex; align-items: center; height: 76px; }
+
+/* Interruttori a icona: spento = icona grigia; acceso = icona blu
+   su disco blu tenue. La selezione è un anello, così lo stato
+   resta visibile anche mentre l'icona è selezionata. */
+.mdl-icon-toggle {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  width: 46px; height: 46px; padding: 0 !important; margin: 0 3px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background .12s var(--ease), box-shadow .12s var(--ease);
+}
+.mdl-icon-toggle__label {
+  display: block; width: 24px; height: 24px;
+  font-size: 24px !important; line-height: 24px !important;
+  color: var(--dim) !important;
+}
+.mdl-icon-toggle.is-checked { background: rgba(156, 201, 255, 0.14); }
+.mdl-icon-toggle.is-checked .mdl-icon-toggle__label { color: var(--halo) !important; }
+.mdl-icon-toggle__ripple-container { display: none; }
+
+/* Etichetta sotto l'icona selezionata: nome + stato */
+.nav-menu-parent .mdl-tooltip {
+  position: absolute !important; top: 66px !important; left: 50% !important;
+  transform: translateX(-50%) scale(0) !important;
+  white-space: nowrap; max-width: none;
+  background: var(--graphite); border: 1px solid var(--ash);
+  color: var(--moon); font-size: 14px; padding: 7px 12px; border-radius: 10px;
+  pointer-events: none; z-index: 10;
+}
+.nav-menu-parent .hovered + .mdl-tooltip,
+.nav-menu-parent .hovered ~ .mdl-tooltip,
+.nav-menu-parent :focus ~ .mdl-tooltip {
+  transform: translateX(-50%) scale(1) !important;
+  animation: none !important;
+}
+.nav-menu-parent .mdl-icon-toggle ~ .mdl-tooltip::after { content: ": off"; color: var(--dim); }
+.nav-menu-parent .mdl-icon-toggle.is-checked ~ .mdl-tooltip::after { content: ": on"; color: var(--halo); }
+
+/* ---------- Focus: luce lunare ---------- */
+.mdl-navigation .mdl-button.hovered, .mdl-navigation .mdl-button:focus,
+#bitrateField.hovered, #bitrateField:focus,
+#backIcon:focus, #backIcon.hovered, #quitCurrentApp:focus, #quitCurrentApp.hovered {
+  background: var(--moon) !important;
+  color: var(--void) !important;
+  box-shadow: 0 0 24px rgba(238, 241, 246, 0.30) !important;
+}
+.mdl-icon-toggle.hovered, .mdl-icon-toggle:focus {
+  box-shadow: 0 0 0 2px var(--moon), 0 0 24px rgba(238, 241, 246, 0.30) !important;
+}
+.mdl-icon-toggle.hovered:not(.is-checked) .mdl-icon-toggle__label,
+.mdl-icon-toggle:focus:not(.is-checked) .mdl-icon-toggle__label { color: var(--moon) !important; }
+#backIcon { color: var(--moon) !important; left: 16px; top: 18px; width: 40px; height: 40px; border-radius: 50%; }
+
+/* ---------- Menu a tendina ----------
+   MDL calcola le dimensioni via JS e con lo zoom le sbaglia:
+   lasciamo che si adattino al contenuto. */
+.mdl-menu__container { width: auto !important; height: auto !important; overflow: visible; }
+.mdl-menu__outline {
+  width: 100% !important; height: 100% !important;
+  background: var(--graphite) !important;
+  border: 1px solid var(--ash);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9) !important;
+}
+.mdl-menu {
+  position: relative !important;
+  clip: auto !important;
+  min-width: 200px;
+  padding: 8px !important;
+}
+.mdl-menu__item {
+  height: 48px; line-height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-size: 17px; font-weight: 400;
+  color: var(--silver) !important;
+  background: transparent !important;
+  opacity: 1 !important;
+}
+.mdl-menu__item:hover, .mdl-menu__item.hovered, .mdl-menu__item:focus {
+  background: var(--moon) !important;
+  color: var(--void) !important;
+}
+.bitrateMenu { min-width: 280px; padding: 20px 12px !important; }
+.mdl-slider.is-upgraded { color: var(--moon); }
+.mdl-slider__background-lower { background: var(--moon) !important; }
+.mdl-slider__background-upper { background: var(--ash) !important; }
+.mdl-slider.is-upgraded::-webkit-slider-thumb { background: var(--moon) !important; }
+.mdl-tooltip {
+  background: var(--graphite); border: 1px solid var(--ash);
+  color: var(--silver); border-radius: 8px;
+  font-size: 13px; padding: 6px 10px;
+}
+
+/* ---------- Tile dei PC ---------- */
+#host-grid, #game-grid { margin-top: 56px; max-height: 590px; }
+#host-grid .mdl-card {
+  flex: 0 0 220px;
+  width: 220px; height: 220px; min-height: 220px;
+  margin: 18px;
+  border-radius: 20px;
+  background: var(--graphite);
+  border: 1px solid var(--ash);
+  overflow: hidden;
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease);
+}
+.add-host-card > .mdl-card__title,
+.host-container > .mdl-card__title {
+  background-color: transparent !important;
+  background-position: center 40% !important;
+  background-size: 52px !important;
+  background-repeat: no-repeat !important;
+  opacity: 0.78;
+}
+.add-host-card > .mdl-card__title { background-image: url('../res/ic_add_to_queue_white_48px.svg') !important; }
+.host-container > .mdl-card__title { background-image: url('../res/ic_tv_white_48px.svg') !important; }
+#host-grid .mdl-card__title .mdl-card__title-text {
+  font-size: 18px; font-weight: 400;
+  padding: 18px 16px;
+  background: transparent;
+  color: var(--moon);
+}
+#host-grid .mdl-card:hover, #host-grid .mdl-card:focus, #host-grid .mdl-card.hovered,
+#game-grid .mdl-card:focus, #game-grid .mdl-card.hovered, #game-grid .mdl-card:active,
+.mdl-card.hovered {
+  outline: none !important;
+  transform: scale(1.06) !important;
+  box-shadow: var(--glow) !important;
+}
+#host-grid .mdl-card.hovered, #host-grid .mdl-card:focus {
+  background: radial-gradient(120% 70% at 50% 0%, rgba(238, 241, 246, 0.16), transparent 70%), var(--graphite) !important;
+}
+#host-grid .mdl-card.hovered > .mdl-card__title, #host-grid .mdl-card:focus > .mdl-card__title { opacity: 1; }
+.host-cell-inactive { outline: none !important; opacity: 0.4; }
+.host-settings { opacity: 0.55; }
+
+/* ---------- Locandine giochi ---------- */
+#game-grid .mdl-card {
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--graphite) !important;
+  margin: 18px;
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease);
+}
+#game-grid .game-title {
+  font-size: 16px; font-weight: 400;
+  padding: 28px 0 12px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.94));
+}
+/* App già in esecuzione sul PC: etichetta, NON un bordo
+   (il bordo luminoso è riservato alla selezione). */
+.current-game { outline: none !important; }
+.current-game:not(:focus):not(.hovered) { box-shadow: none !important; }
+.current-game::before {
+  content: "Running";
+  position: absolute; top: 12px; left: 12px; z-index: 3;
+  padding: 5px 12px 5px 26px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--halo);
+  font-size: 14px; font-weight: 500; line-height: 18px;
+}
+.current-game::after {
+  content: "";
+  position: absolute; top: 21px; left: 23px; z-index: 4;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--halo);
+}
+
+/* Selezione nella griglia: la card scelta si accende,
+   le altre si abbassano, così è chiaro dove si è. */
+#game-grid .mdl-card:focus, #game-grid .mdl-card.hovered {
+  transform: scale(1.1) !important;
+  box-shadow: 0 0 0 3px var(--moon), 0 0 36px rgba(238, 241, 246, 0.35), 0 0 110px rgba(238, 241, 246, 0.12) !important;
+  z-index: 2;
+}
+#game-grid:focus-within .mdl-card:not(:focus) {
+  opacity: 0.45;
+  transform: scale(0.96);
+}
+#game-grid .mdl-card { transition: transform .14s var(--ease), box-shadow .14s var(--ease), opacity .14s var(--ease); }
+
+/* ---------- Dialoghi ---------- */
+.mdl-dialog {
+  width: 620px !important;
+  padding: 0;
+  background: var(--graphite) !important;
+  color: var(--moon);
+  border: 1px solid var(--ash);
+  border-radius: 24px;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 1);
+}
+.mdl-dialog::backdrop { background: rgba(0, 0, 0, 0.86); }
+.mdl-dialog__title {
+  padding: 36px 44px 6px;
+  font-size: 32px; font-weight: 300; line-height: 1.2;
+  color: var(--moon);
+}
+.mdl-dialog__content {
+  padding: 10px 44px 4px;
+  color: var(--silver);
+  font-size: 18px; line-height: 1.55;
+}
+#pairingDialogText, #quitAppDialogText, #deleteHostDialogText,
+#restartMoonlightDialogText, #terminateMoonlightDialogText {
+  font-size: 18px; line-height: 1.55; color: var(--silver);
+}
+.mdl-dialog__actions {
+  display: flex !important; flex-direction: row-reverse; gap: 12px;
+  padding: 28px 44px 36px !important;
+}
+.mdl-dialog__actions button,
+#continueAddHost, #cancelAddHost, #continueDeleteHost, #cancelDeleteHost,
+#continueQuitApp, #cancelQuitApp, #exitTerminateMoonlight, #cancelTerminateMoonlight,
+#pressOK, #cancelPairingDialog {
+  flex: 1; width: auto !important; margin: 0 !important;
+  height: 58px; line-height: 58px;
+  border-radius: 16px;
+  font-size: 18px; font-weight: 500;
+  background: var(--ash) !important;
+  color: var(--moon) !important;
+  box-shadow: none !important;
+  transition: background .12s var(--ease), box-shadow .12s var(--ease), transform .12s var(--ease);
+}
+#continueAddHost, #continueDeleteHost, #continueQuitApp, #exitTerminateMoonlight, #pressOK, #endStreamConfirm {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--halo) !important;
+  color: var(--halo) !important;
+}
+.mdl-dialog__actions button.hovered, .mdl-dialog__actions button:focus {
+  background: var(--moon) !important;
+  color: var(--void) !important;
+  box-shadow: 0 0 32px rgba(238, 241, 246, 0.32) !important;
+  transform: scale(1.03);
+}
+.mdl-button .mdl-button__ripple-container { display: none; }
+
+/* ---------- Dialogo "Add Host" ---------- */
+#addHostDialog .mdl-textfield { width: 100%; padding: 0; }
+#addHostDialog .mdl-checkbox { height: auto; padding-left: 38px; }
+#addHostDialog .mdl-checkbox__label { font-size: 17px; line-height: 24px; color: var(--silver); }
+#addHostDialog .mdl-checkbox__box-outline { border: 2px solid var(--dim); border-radius: 6px; }
+#addHostDialog .mdl-checkbox.is-checked .mdl-checkbox__box-outline { border-color: var(--halo); }
+#addHostDialog .mdl-checkbox.is-checked .mdl-checkbox__tick-outline { background-color: var(--halo); }
+#addHostDialog .mdl-checkbox.hovered .mdl-checkbox__label { color: var(--moon); }
+#addHostDialog .mdl-checkbox.hovered .mdl-checkbox__box-outline { border-color: var(--moon); box-shadow: 0 0 16px rgba(238, 241, 246, 0.4); }
+.mdl-checkbox__ripple-container { display: none; }
+
+.ip-row { display: flex; align-items: center; gap: 4px; margin-top: 26px; }
+.ip-dot { width: 14px; height: 6px; flex: 0 0 14px; overflow: hidden; color: transparent; position: relative; }
+.ip-dot::after { content: ""; position: absolute; left: 4px; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+#ipPart1, #ipPart2, #ipPart3, #ipPart4 {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; width: auto !important; min-width: 0; height: 76px; margin: 0;
+  padding: 0; border: 1.5px solid var(--ash); border-radius: 16px;
+  background: var(--void); color: var(--moon);
+  font-family: 'Roboto', sans-serif; font-size: 34px; font-weight: 300;
+  text-align: center; text-align-last: center;
+  box-shadow: none;
+  transition: background .12s var(--ease), box-shadow .12s var(--ease);
+}
+#ipPart1.hovered, #ipPart2.hovered, #ipPart3.hovered, #ipPart4.hovered {
+  background: var(--moon) !important; color: var(--void) !important;
+  border-color: var(--moon);
+  box-shadow: 0 0 30px rgba(238, 241, 246, 0.32) !important;
+}
+.ip-hint { margin-top: 16px; font-size: 15px; color: var(--dim); }
+#manualIPAddress {
+  width: 100%; height: 68px; margin-top: 20px; padding: 0 20px;
+  font-size: 26px; font-weight: 300; color: var(--moon);
+  background: var(--void); border: 1.5px solid var(--ash); border-radius: 16px;
+}
+.mdl-textfield__input.hovered, #manualIPAddress.hovered {
+  border-color: var(--moon); background: var(--void);
+  box-shadow: 0 0 24px rgba(238, 241, 246, 0.22);
+}
+
+/* ---------- Varie ---------- */
+.mdl-snackbar {
+  background: var(--graphite) !important;
+  border: 1px solid var(--ash); border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+}
+.mdl-snackbar__text { color: var(--moon); font-size: 17px; }
+#loadingMessage, #naclSpinnerMessage { color: var(--silver); font-weight: 300; font-size: 18px; margin-top: 18px; }
+.mdl-progress { height: 2px; }
+.mdl-progress > .bar1, .mdl-progress > .progressbar { background-color: var(--moon) !important; }
+.mdl-progress > .bufferbar { background-image: none !important; background-color: var(--ash) !important; }
+#modelCodePlaceholder { font-size: 12px; color: var(--dim); bottom: 28px; left: 56px; }
+.mdl-textfield__label { color: var(--silver); }
+
+/* ---------- Popup "End stream?" durante lo stream ----------
+   Durante lo stream lo zoom dell'interfaccia è spento: lo
+   riapplichiamo solo al popup. Il velo lascia intravedere il gioco. */
+html.streaming #endStreamDialog { zoom: 1.5; }
+#endStreamDialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+#endStreamDialogText { font-size: 18px; line-height: 1.55; color: var(--silver); margin: 0; }
+#endStreamCancel, #endStreamConfirm {
+  flex: 1; width: auto !important; margin: 0 !important;
+  height: 58px; line-height: 58px; border-radius: 16px;
+  font-size: 18px; font-weight: 500;
+}
+#endStreamCancel { background: var(--ash) !important; color: var(--moon) !important; box-shadow: none !important; }
+#endStreamCancel:focus, #endStreamConfirm:focus,
+#endStreamCancel.hovered, #endStreamConfirm.hovered {
+  background: var(--moon) !important; color: var(--void) !important;
+  box-shadow: 0 0 32px rgba(238, 241, 246, 0.32) !important;
+  transform: scale(1.03);
+}
+
+/* Tre scelte: in colonna, dalla più sicura alla più definitiva */
+#endStreamDialog .end-stream-actions { flex-direction: column !important; gap: 10px; }
+#endStreamQuit {
+  flex: none; width: 100% !important; margin: 0 !important;
+  height: 58px; line-height: 58px; border-radius: 16px;
+  font-size: 18px; font-weight: 500;
+  background: transparent !important; color: var(--silver) !important;
+  box-shadow: inset 0 0 0 1.5px var(--ash) !important;
+}
+#endStreamDialog .end-stream-actions #endStreamCancel,
+#endStreamDialog .end-stream-actions #endStreamConfirm { flex: none; width: 100% !important; }
+#endStreamQuit:focus, #endStreamQuit.hovered {
+  background: var(--moon) !important; color: var(--void) !important;
+  box-shadow: 0 0 32px rgba(238, 241, 246, 0.32) !important;
+  transform: scale(1.03);
+}

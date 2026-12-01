@@ -69,6 +69,18 @@ function adjustIpPartValue(increment) { //helper function for AddHostDialog
   }
 }
 
+// Seleziona la card in esecuzione (o la prima) se non ce n'è una valida
+function focusDefaultGameCard() {
+  const grid = document.getElementById('game-grid');
+  if (!grid) return;
+  const cards = Array.from(grid.children).filter(c => c.classList.contains('game-container'));
+  if (!cards.length) return;
+  if (!gameCard || cards.indexOf(gameCard) === -1) {
+    gameCard = grid.querySelector('.current-game') || cards[0];
+  }
+  gameCard.focus();
+}
+
 function navigateGameCards(offset) { //helper function for Apps view
   let gameCards = Array.from(document.getElementById('game-grid').children);
   let currentIndex = gameCards.indexOf(gameCard);
@@ -279,7 +291,7 @@ const Views = {
     right: function () { navigateGameCards(1) },
     accept: function () { gameCard.click() },
     back: function () { document.getElementById('backIcon').click() },
-    enter: function () { if (gameCard) { gameCard.focus() } },
+    enter: function () { focusDefaultGameCard() },
     leave: function () { unmark(this.view.current()) },
   },
   CloseAppDialog: {

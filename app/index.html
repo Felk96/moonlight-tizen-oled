@@ -4,13 +4,15 @@
   <meta charset="UTF-8">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="-1">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=1920, user-scalable=no">
   <title>Moonlight</title>
   <link rel="stylesheet" href="static/css/roboto.css">
   <link rel="stylesheet" href="static/css/material.min.css">
   <link rel="stylesheet" href="static/css/style.css">
   <link rel="stylesheet" href="static/css/material-icons.css">
   <script type="text/javascript" src="platform.js"></script>
+  <script>window.UI_ZOOM=1.5;window.setUiZoom=function(on){var r=document.documentElement;r.style.zoom=on?String(window.UI_ZOOM):'';r.classList.toggle('streaming',!on);};document.documentElement.style.zoom=String(window.UI_ZOOM);</script>
+  <link rel="stylesheet" href="static/css/oled.css?v=6">
 </head>
 <body data-name="moonlight-chrome" data-tools="emscripten" data-configs="Debug Release" data-path="{tc}/{config}">
   <div class="mdl-layout mdl-js-layout">
@@ -87,7 +89,7 @@
               <input type="checkbox" id="remoteAudioEnabledSwitch" class="mdl-icon-toggle__input">
               <i class="mdl-icon-toggle__label material-icons">volume_up</i>
             </label>
-            <div id="externalAudioTooltip" class="mdl-tooltip" for="externalAudioBtn">Play audio on host</div>
+            <div id="externalAudioTooltip" class="mdl-tooltip" for="externalAudioBtn">Audio on PC</div>
           </div>
 
           <div class="nav-menu-parent">
@@ -95,7 +97,7 @@
               <input type="checkbox" id="optimizeGamesSwitch" class="mdl-icon-toggle__input">
               <i class="mdl-icon-toggle__label material-icons">timeline</i>
             </label>
-            <div id="optimizeGamesTooltip" class="mdl-tooltip" for="optimizeGamesBtn">Allow game optimizations</div>
+            <div id="optimizeGamesTooltip" class="mdl-tooltip" for="optimizeGamesBtn">Game optimizations</div>
           </div>
 
           <div class="nav-menu-parent">
@@ -103,7 +105,7 @@
               <input type="checkbox" id="framePacingSwitch" class="mdl-icon-toggle__input">
               <i class="mdl-icon-toggle__label material-icons">graphic_eq</i>
             </label>
-            <div id="framePacingTooltip" class="mdl-tooltip" for="framePacingBtn">Enable frame pacing</div>
+            <div id="framePacingTooltip" class="mdl-tooltip" for="framePacingBtn">Frame pacing</div>
           </div>
 
           <div class="nav-menu-parent">
@@ -111,7 +113,7 @@
               <input type="checkbox" id="audioSyncSwitch" class="mdl-icon-toggle__input">
               <i class="mdl-icon-toggle__label material-icons">sync</i>
             </label>
-            <div id="audioSyncTooltip" class="mdl-tooltip" for="audioSyncBtn">Enable audio syncing</div>
+            <div id="audioSyncTooltip" class="mdl-tooltip" for="audioSyncBtn">Audio sync</div>
           </div>
 
           <div class="nav-menu-parent">
@@ -119,7 +121,7 @@
               <input type="checkbox" id="hdrSwitch" class="mdl-icon-toggle__input">
               <i class="mdl-icon-toggle__label material-icons">hdr_on</i>
             </label>
-            <div id="hdrTooltip" class="mdl-tooltip" for="hdrBtn">Enable HDR</div>
+            <div id="hdrTooltip" class="mdl-tooltip" for="hdrBtn">HDR</div>
           </div>
 		  
           <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="quitCurrentApp" aria-label="Quit current app">
@@ -153,7 +155,7 @@
   <script type="text/javascript" src="platform/messages.js"></script>
   <script type="text/javascript" src="platform/common.js"></script>
   <script type="text/javascript" src="platform/gamepad.js"></script>
-  <script type="text/javascript" src="platform/index.js"></script>
+  <script type="text/javascript" src="platform/index.js?v=6"></script>
   <script type="text/javascript" src="platform/navigation.js"></script>
   <script type="text/javascript" src="platform/remote_controller.js"></script>
   <script type="text/javascript" src="static/js/utils.js"></script>
@@ -231,10 +233,13 @@
 		<div id="manualInput" style="display: none;">
 		  <input type="text" id="manualIPAddress" class="mdl-textfield__input hovered" placeholder="Enter Host IP address">
 		</div>
-		  <select id="ipPart1" name="ipPart1" style="width: 50px;" tabindex="-1"></select>
-		  <select id="ipPart2" name="ipPart2" style="width: 50px;" tabindex="-1"></select>
-		  <select id="ipPart3" name="ipPart3" style="width: 50px;" tabindex="-1"></select>
-		  <select id="ipPart4" name="ipPart4" style="width: 50px;" tabindex="-1"></select>
+		  <div class="ip-row" id="ipRow">
+		    <select id="ipPart1" name="ipPart1" tabindex="-1"></select><span class="ip-dot">.</span>
+		    <select id="ipPart2" name="ipPart2" tabindex="-1"></select><span class="ip-dot">.</span>
+		    <select id="ipPart3" name="ipPart3" tabindex="-1"></select><span class="ip-dot">.</span>
+		    <select id="ipPart4" name="ipPart4" tabindex="-1"></select>
+		  </div>
+		  <div class="ip-hint" id="ipHint">Up and down change the number, left and right move between fields</div>
 		</div>
 	  </div>
 	  <div class="mdl-dialog__actions">
@@ -265,6 +270,17 @@
       <button type="button" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-js-ripple-effect" id="exitTerminateMoonlight">Exit</button>
     </div>
   </dialog>
+  <dialog id="endStreamDialog" class="mdl-dialog">
+    <h3 class="mdl-dialog__title">End stream?</h3>
+    <div class="mdl-dialog__content">
+      <p id="endStreamDialogText">Ending the stream keeps the app open on your PC, so you can pick up where you left off. Close it too if you're done playing.</p>
+    </div>
+    <div class="mdl-dialog__actions end-stream-actions">
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised" id="endStreamCancel">Keep playing</button>
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised" id="endStreamConfirm">End stream</button>
+      <button type="button" class="mdl-button mdl-js-button mdl-button--raised" id="endStreamQuit">End stream and close app</button>
+    </div>
+  </dialog>
   <div id="snackbar" class="mdl-snackbar mdl-js-snackbar">
     <div class="mdl-snackbar__text"></div>
     <button id="snackButton" class="mdl-snackbar__action" type="button"></button>
@@ -275,8 +291,8 @@
     const ipParts = [
       { element: 'ipPart1', selectedValue: 192 },
       { element: 'ipPart2', selectedValue: 168 },
-      { element: 'ipPart3' },
-      { element: 'ipPart4' },
+      { element: 'ipPart3', selectedValue: 0 },
+      { element: 'ipPart4', selectedValue: 29 },
     ];
 
     ipParts.forEach(ipPart => {
@@ -291,10 +307,8 @@
 
       manualInputDiv.style.display = manualInputToggle.checked ? 'block' : 'none';
 
-      ipParts.forEach(ipPart => {
-        const element = document.getElementById(ipPart.element);
-        element.style.display = displayStyle;
-      });
+      document.getElementById('ipRow').style.display = manualInputToggle.checked ? 'none' : 'flex';
+      document.getElementById('ipHint').style.display = manualInputToggle.checked ? 'none' : 'block';
     }
 
     function populateSelect(element, start, end, selectedValue) {

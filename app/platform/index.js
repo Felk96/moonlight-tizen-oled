@@ -687,6 +687,8 @@ function showApps(host) {
       img.onload = e => img.classList.add('fade-in');
       $(gameCard).append(img);
     });
+    // seleziona subito una card (quella in esecuzione, altrimenti la prima)
+    if (typeof focusDefaultGameCard === 'function') { focusDefaultGameCard(); }
   }, function(failedAppList) {
     $('#naclSpinner').hide();
     var img = new Image();
@@ -701,6 +703,7 @@ function showApps(host) {
 
 // set the layout to the initial mode you see when you open moonlight
 function showHostsAndSettingsMode() {
+  if (window.setUiZoom) window.setUiZoom(true);
   console.log('%c[index.js]', 'color: green;', 'Entering "Show apps and hosts" mode');
   $("#main-navigation").show();
   $(".nav-menu-parent").show();
@@ -718,6 +721,7 @@ function showHostsAndSettingsMode() {
 }
 
 function showAppsMode() {
+  if (window.setUiZoom) window.setUiZoom(true);
   console.log('%c[index.js]', 'color: green;', 'Entering "Show apps" mode');
   $('#backIcon').show();
   $("#main-navigation").show();
@@ -901,6 +905,7 @@ function startGame(host, appID) {
 }
 
 function playGameMode() {
+  if (window.setUiZoom) window.setUiZoom(false);
   console.log('%c[index.js, playGameMode]', 'color:green;', 'Entering play game mode');
   isInGame = true;
 
@@ -1434,14 +1439,80 @@ function onWindowLoad() {
   loadUserData();
 
   var videoElement = document.getElementById('nacl_module'); //FIXME: workaround to send escape key to host
-  videoElement.addEventListener('keydown', function (event) {
-    if (event.key === 'XF86Back') {
-      if (isInGame) {
-        sendEscapeToHost();
-        videoElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window, clientX: 0, clientY: 0 }));
+  setupEndStreamDialog(videoElement);
+}
+
+function setupEndStreamDialog(videoElement) {
+  // Tasto Return durante lo stream -> popup "End stream?"
+  // (tenere premuto Return è riservato alla TV: chiude l'app, non intercettabile)
+  var endDlg = document.getElementById('endStreamDialog');
+  var endCancel = document.getElementById('endStreamCancel');
+  var endConfirm = document.getElementById('endStreamConfirm');
+  var endQuit = document.getElementById('endStreamQuit');
+  var endButtons = [endCancel, endConfirm, endQuit];
+  function isBackKey(event) { return event.key === 'XF86Back' || event.keyCode === 10009; }
+  var endIndex = 0;
+  function selectEndButton(i) {
+    endIndex = Math.max(0, Math.min(endButtons.length - 1, i));
+    endButtons.forEach(function (b, j) { b.classList.toggle('hovered', j === endIndex); });
+    endButtons[endIndex].focus();
+  }
+  function openEndStreamDialog() {
+    if (endDlg.open) return;
+    try { endDlg.showModal(); } catch (e) { endDlg.setAttribute('open', ''); }
+    selectEndButton(0);
+  }
+  // action: 'keep' | 'end' | 'quit'
+  function closeEndStreamDialog(action) {
+    try { endDlg.close(); } catch (e) { endDlg.removeAttribute('open'); }
+    if (action === 'end' || action === 'quit') {
+      Module.stopStream();
+      if (action === 'quit') {
+        // chiude anche l'app su Sunshine (come "Quit Current App")
+        setTimeout(function () { stopGame(api); }, 800);
       }
+    } else {
+      videoElement.focus();
     }
+  }
+  endCancel.addEventListener('click', function () { closeEndStreamDialog('keep'); });
+  endConfirm.addEventListener('click', function () { closeEndStreamDialog('end'); });
+  endQuit.addEventListener('click', function () { closeEndStreamDialog('quit'); });
+  endDlg.addEventListener('cancel', function (e) { e.preventDefault(); closeEndStreamDialog('keep'); });
+
+  videoElement.addEventListener('keydown', function (event) {
+    if (!isBackKey(event) || !isInGame) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) openEndStreamDialog();
   });
+  videoElement.addEventListener('keyup', function (event) {
+    if (isBackKey(event) && isInGame) { event.preventDefault(); event.stopPropagation(); }
+  });
+  // Con il popup aperto il telecomando controlla solo il popup
+  document.addEventListener('keydown', function (event) {
+    if (!endDlg.open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat) return;
+    switch (event.keyCode) {
+      case 38: case 37: // su / sinistra
+        selectEndButton(endIndex - 1);
+        break;
+      case 40: case 39: // giù / destra
+        selectEndButton(endIndex + 1);
+        break;
+      case 13: // OK
+        closeEndStreamDialog(['keep', 'end', 'quit'][endIndex]);
+        break;
+      case 10009: // Return di nuovo = resta in gioco
+        closeEndStreamDialog('keep');
+        break;
+    }
+  }, true);
+  document.addEventListener('keyup', function (event) {
+    if (endDlg.open) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
 }
 
 window.onload = onWindowLoad;
