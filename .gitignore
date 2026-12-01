@@ -1,0 +1,5 @@
+# pacchetti firmati e file di firma (contengono il certificato personale Samsung)
+*.wgt
+author-signature.xml
+signature1.xml
+.manifest.tmp
